@@ -1,0 +1,146 @@
+name: retail-demand-prediction
+description: "A binary classifier that predicts whether a retail product will have high demand using a hybrid LSTM + fully-connected layer architecture. The LSTM processes 28 days of past sales history while the fully-connected branch handles store, temporal, and promotional features."
+framework: pytorch
+
+model:
+  file: model.py
+  class: RetailHybridNet
+
+trainer:
+  file: trainer.py
+
+requirements:
+  - scikit-learn>=1.3
+  - pandas>=2.0
+
+data:
+  description: "CSV with retail features and 28-day sales history. Columns: StoreNbr, DayOfWeek, Month, Year, DayOfMonth, WeekOfYear, FamilyCode, OnPromotion, Sales_t1..Sales_t28 (log1p-transformed past sales), and binary target HighDemand."
+  required_files:
+    - name: "train.csv"
+      description: "Training data CSV with header row. Must contain all 8 feature columns, 28 sequence columns (Sales_t1..Sales_t28), and HighDemand target column."
+  optional_files:
+    - name: "val.csv"
+      description: "Validation data CSV (same schema as train.csv). If absent, 20% of training data is used for validation."
+    - name: "test.csv"
+      description: "Held-out test data CSV (same schema). Used for final evaluation after training completes."
+
+hyperparameters:
+  learning_rate:
+    default: 0.001
+    type: float
+    description: "Adam optimizer learning rate"
+  batch_size:
+    default: 64
+    type: int
+    description: "Mini-batch size for training and evaluation"
+  epochs_per_round:
+    default: 5
+    type: int
+    description: "Number of local training epochs per FL round"
+  lstm_hidden:
+    default: 64
+    type: int
+    description: "LSTM hidden state dimension"
+  fc_hidden:
+    default: 64
+    type: int
+    description: "Fully-connected branch hidden dimension"
+  dropout_rate:
+    default: 0.2
+    type: float
+    description: "Dropout probability for regularization"
+
+metrics:
+  train:
+    - name: train_loss
+      display_name: "Training Loss"
+      type: float
+      format: number
+      aggregate: weighted_avg
+      primary: true
+    - name: train_accuracy
+      display_name: "Training Accuracy"
+      type: float
+      format: percentage
+      aggregate: weighted_avg
+      group: "accuracy"
+    - name: num_samples
+      display_name: "Samples Processed"
+      type: int
+      format: number
+      aggregate: sum
+  validate:
+    - name: val_loss
+      display_name: "Validation Loss"
+      type: float
+      format: number
+      aggregate: weighted_avg
+      primary: true
+    - name: accuracy
+      display_name: "Accuracy"
+      type: float
+      format: percentage
+      aggregate: weighted_avg
+      group: "classification"
+      primary: true
+    - name: precision
+      display_name: "Precision"
+      type: float
+      format: percentage
+      aggregate: weighted_avg
+      group: "classification"
+    - name: recall
+      display_name: "Recall"
+      type: float
+      format: percentage
+      aggregate: weighted_avg
+      group: "classification"
+    - name: f1_score
+      display_name: "F1 Score"
+      type: float
+      format: percentage
+      aggregate: harmonic_mean
+      group: "classification"
+    - name: auc_roc
+      display_name: "AUC-ROC"
+      type: float
+      format: percentage
+      aggregate: weighted_avg
+      group: "classification"
+  test:
+    - name: test_loss
+      display_name: "Test Loss"
+      type: float
+      format: number
+      aggregate: weighted_avg
+    - name: test_accuracy
+      display_name: "Test Accuracy"
+      type: float
+      format: percentage
+      aggregate: weighted_avg
+      group: "final"
+      primary: true
+    - name: test_precision
+      display_name: "Test Precision"
+      type: float
+      format: percentage
+      aggregate: weighted_avg
+      group: "final"
+    - name: test_recall
+      display_name: "Test Recall"
+      type: float
+      format: percentage
+      aggregate: weighted_avg
+      group: "final"
+    - name: test_f1_score
+      display_name: "Test F1 Score"
+      type: float
+      format: percentage
+      aggregate: harmonic_mean
+      group: "final"
+    - name: test_auc_roc
+      display_name: "Test AUC-ROC"
+      type: float
+      format: percentage
+      aggregate: weighted_avg
+      group: "final"
